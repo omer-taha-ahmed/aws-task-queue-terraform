@@ -1,0 +1,1009 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AWS Task Queue System - Complete Deployment Guide</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #6366f1;
+            --primary-dark: #4f46e5;
+            --success: #10b981;
+            --warning: #f59e0b;
+            --danger: #ef4444;
+            --info: #3b82f6;
+            --bg: #f8fafc;
+            --card-bg: #ffffff;
+            --text: #1e293b;
+            --text-muted: #64748b;
+            --border: #e2e8f0;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            line-height: 1.7;
+            font-size: 15px;
+        }
+
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+            padding: 40px 60px;
+            background: var(--card-bg);
+            min-height: 100vh;
+            box-shadow: 0 0 40px rgba(0, 0, 0, 0.1);
+        }
+
+        /* Header */
+        .header {
+            text-align: center;
+            padding-bottom: 40px;
+            border-bottom: 3px solid var(--primary);
+            margin-bottom: 40px;
+        }
+
+        .header h1 {
+            font-size: 2.5rem;
+            font-weight: 700;
+            color: var(--primary);
+            margin-bottom: 10px;
+        }
+
+        .header .subtitle {
+            font-size: 1.1rem;
+            color: var(--text-muted);
+        }
+
+        .header .badges {
+            margin-top: 20px;
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+        }
+
+        .badge {
+            padding: 6px 14px;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            font-weight: 500;
+        }
+
+        .badge-primary {
+            background: #eef2ff;
+            color: var(--primary);
+        }
+
+        .badge-success {
+            background: #ecfdf5;
+            color: var(--success);
+        }
+
+        .badge-warning {
+            background: #fffbeb;
+            color: var(--warning);
+        }
+
+        /* Table of Contents */
+        .toc {
+            background: linear-gradient(135deg, #f0f9ff, #e0f2fe);
+            border-radius: 12px;
+            padding: 30px;
+            margin-bottom: 40px;
+        }
+
+        .toc h2 {
+            font-size: 1.2rem;
+            color: var(--primary-dark);
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .toc-list {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+        }
+
+        .toc-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 12px 16px;
+            background: white;
+            border-radius: 8px;
+            text-decoration: none;
+            color: var(--text);
+            transition: all 0.2s;
+        }
+
+        .toc-item:hover {
+            transform: translateX(5px);
+            box-shadow: 0 4px 12px rgba(99, 102, 241, 0.15);
+        }
+
+        .toc-number {
+            width: 28px;
+            height: 28px;
+            background: var(--primary);
+            color: white;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.85rem;
+            font-weight: 600;
+        }
+
+        .toc-text {
+            flex: 1;
+        }
+
+        .toc-time {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+        }
+
+        /* Sections */
+        .section {
+            margin-bottom: 50px;
+            page-break-inside: avoid;
+        }
+
+        .section-header {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            margin-bottom: 25px;
+            padding-bottom: 15px;
+            border-bottom: 2px solid var(--border);
+        }
+
+        .section-number {
+            width: 45px;
+            height: 45px;
+            background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+            color: white;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.3rem;
+            font-weight: 700;
+        }
+
+        .section-title {
+            font-size: 1.5rem;
+            font-weight: 600;
+            color: var(--text);
+        }
+
+        /* Steps */
+        .step {
+            background: #fafafa;
+            border-radius: 12px;
+            padding: 25px;
+            margin-bottom: 20px;
+            border-left: 4px solid var(--primary);
+        }
+
+        .step-header {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 15px;
+        }
+
+        .step-badge {
+            background: var(--primary);
+            color: white;
+            padding: 4px 12px;
+            border-radius: 15px;
+            font-size: 0.75rem;
+            font-weight: 600;
+        }
+
+        .step-title {
+            font-size: 1.1rem;
+            font-weight: 600;
+        }
+
+        /* Instructions Table */
+        .instructions {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 15px 0;
+        }
+
+        .instructions th {
+            background: var(--primary);
+            color: white;
+            padding: 12px 16px;
+            text-align: left;
+            font-weight: 500;
+            font-size: 0.85rem;
+        }
+
+        .instructions th:first-child {
+            border-radius: 8px 0 0 0;
+            width: 50px;
+        }
+
+        .instructions th:last-child {
+            border-radius: 0 8px 0 0;
+        }
+
+        .instructions td {
+            padding: 12px 16px;
+            border-bottom: 1px solid var(--border);
+            background: white;
+        }
+
+        .instructions tr:last-child td:first-child {
+            border-radius: 0 0 0 8px;
+        }
+
+        .instructions tr:last-child td:last-child {
+            border-radius: 0 0 8px 0;
+        }
+
+        .instructions .num {
+            font-weight: 600;
+            color: var(--primary);
+        }
+
+        /* Command Box */
+        .command-box {
+            background: #1e293b;
+            color: #e2e8f0;
+            padding: 16px 20px;
+            border-radius: 8px;
+            font-family: 'Consolas', 'Monaco', monospace;
+            font-size: 0.9rem;
+            margin: 15px 0;
+            position: relative;
+            overflow-x: auto;
+        }
+
+        .command-box::before {
+            content: 'PowerShell';
+            position: absolute;
+            top: -10px;
+            left: 15px;
+            background: #475569;
+            color: white;
+            padding: 2px 10px;
+            border-radius: 4px;
+            font-size: 0.7rem;
+            font-family: 'Inter', sans-serif;
+        }
+
+        .command-box.no-label::before {
+            display: none;
+        }
+
+        /* Alert Boxes */
+        .alert {
+            padding: 16px 20px;
+            border-radius: 8px;
+            margin: 15px 0;
+            display: flex;
+            gap: 12px;
+        }
+
+        .alert-icon {
+            font-size: 1.2rem;
+            flex-shrink: 0;
+        }
+
+        .alert-info {
+            background: #eff6ff;
+            border: 1px solid #bfdbfe;
+            color: #1e40af;
+        }
+
+        .alert-success {
+            background: #ecfdf5;
+            border: 1px solid #a7f3d0;
+            color: #065f46;
+        }
+
+        .alert-warning {
+            background: #fffbeb;
+            border: 1px solid #fde68a;
+            color: #92400e;
+        }
+
+        .alert-danger {
+            background: #fef2f2;
+            border: 1px solid #fecaca;
+            color: #991b1b;
+        }
+
+        /* Expected Output */
+        .expected {
+            background: #f0fdf4;
+            border: 1px solid #bbf7d0;
+            border-radius: 8px;
+            padding: 16px 20px;
+            margin: 15px 0;
+        }
+
+        .expected-header {
+            font-weight: 600;
+            color: var(--success);
+            margin-bottom: 8px;
+            font-size: 0.85rem;
+        }
+
+        .expected-content {
+            font-family: 'Consolas', monospace;
+            font-size: 0.85rem;
+            color: #166534;
+        }
+
+        /* Checklist */
+        .checklist {
+            list-style: none;
+            margin: 15px 0;
+        }
+
+        .checklist li {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 8px 0;
+        }
+
+        .checklist-icon {
+            width: 22px;
+            height: 22px;
+            background: var(--success);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 0.7rem;
+        }
+
+        /* Completion Banner */
+        .completion {
+            background: linear-gradient(135deg, var(--success), #059669);
+            color: white;
+            padding: 20px 25px;
+            border-radius: 12px;
+            margin: 20px 0;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .completion-icon {
+            font-size: 2rem;
+        }
+
+        .completion-text {
+            font-weight: 600;
+            font-size: 1.1rem;
+        }
+
+        /* Quick Reference */
+        .reference {
+            background: linear-gradient(135deg, #faf5ff, #f3e8ff);
+            border-radius: 12px;
+            padding: 30px;
+            margin-top: 40px;
+        }
+
+        .reference h3 {
+            color: #7c3aed;
+            margin-bottom: 20px;
+        }
+
+        .reference-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+        }
+
+        .reference-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 12px 16px;
+            background: white;
+            border-radius: 8px;
+        }
+
+        .reference-label {
+            font-weight: 500;
+        }
+
+        .reference-cmd {
+            font-family: monospace;
+            color: #7c3aed;
+            font-size: 0.85rem;
+        }
+
+        /* Footer */
+        .footer {
+            text-align: center;
+            margin-top: 50px;
+            padding-top: 30px;
+            border-top: 2px solid var(--border);
+            color: var(--text-muted);
+        }
+
+        .footer-title {
+            font-size: 1.3rem;
+            font-weight: 600;
+            color: var(--primary);
+            margin-bottom: 15px;
+        }
+
+        /* Print Styles */
+        @media print {
+            .container {
+                box-shadow: none;
+                padding: 20px 40px;
+            }
+
+            .toc-item:hover {
+                transform: none;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <!-- Header -->
+        <header class="header">
+            <h1>🚀 AWS Task Queue System</h1>
+            <p class="subtitle">Complete Deployment Guide with Terraform</p>
+            <div class="badges">
+                <span class="badge badge-primary">Terraform IaC</span>
+                <span class="badge badge-success">AWS Free Tier</span>
+                <span class="badge badge-warning">~25 min total</span>
+            </div>
+        </header>
+
+        <!-- Table of Contents -->
+        <nav class="toc">
+            <h2>📋 What You'll Do</h2>
+            <div class="toc-list">
+                <a href="#part1" class="toc-item">
+                    <span class="toc-number">1</span>
+                    <span class="toc-text">Install Terraform</span>
+                    <span class="toc-time">5 min</span>
+                </a>
+                <a href="#part2" class="toc-item">
+                    <span class="toc-number">2</span>
+                    <span class="toc-text">Verify AWS Setup</span>
+                    <span class="toc-time">2 min</span>
+                </a>
+                <a href="#part3" class="toc-item">
+                    <span class="toc-number">3</span>
+                    <span class="toc-text">Deploy Infrastructure</span>
+                    <span class="toc-time">5 min</span>
+                </a>
+                <a href="#part4" class="toc-item">
+                    <span class="toc-number">4</span>
+                    <span class="toc-text">Upload Frontend</span>
+                    <span class="toc-time">3 min</span>
+                </a>
+                <a href="#part5" class="toc-item">
+                    <span class="toc-number">5</span>
+                    <span class="toc-text">Test Your System</span>
+                    <span class="toc-time">5 min</span>
+                </a>
+                <a href="#part6" class="toc-item">
+                    <span class="toc-number">6</span>
+                    <span class="toc-text">Cleanup (When Done)</span>
+                    <span class="toc-time">2 min</span>
+                </a>
+            </div>
+        </nav>
+
+        <!-- Part 1 -->
+        <section class="section" id="part1">
+            <div class="section-header">
+                <div class="section-number">1</div>
+                <h2 class="section-title">Install Terraform on Windows</h2>
+            </div>
+
+            <div class="step">
+                <div class="step-header">
+                    <span class="step-badge">Step 1.1</span>
+                    <span class="step-title">Open PowerShell as Administrator</span>
+                </div>
+                <table class="instructions">
+                    <tr>
+                        <th>#</th>
+                        <th>Action</th>
+                    </tr>
+                    <tr>
+                        <td class="num">1</td>
+                        <td>Click the <strong>Windows Start</strong> button</td>
+                    </tr>
+                    <tr>
+                        <td class="num">2</td>
+                        <td>Type <strong>PowerShell</strong></td>
+                    </tr>
+                    <tr>
+                        <td class="num">3</td>
+                        <td>Right-click on <strong>Windows PowerShell</strong></td>
+                    </tr>
+                    <tr>
+                        <td class="num">4</td>
+                        <td>Select <strong>Run as administrator</strong></td>
+                    </tr>
+                    <tr>
+                        <td class="num">5</td>
+                        <td>Click <strong>Yes</strong> when prompted</td>
+                    </tr>
+                </table>
+            </div>
+
+            <div class="step">
+                <div class="step-header">
+                    <span class="step-badge">Step 1.2</span>
+                    <span class="step-title">Install Chocolatey Package Manager</span>
+                </div>
+                <div class="alert alert-info">
+                    <span class="alert-icon">💡</span>
+                    <span>Chocolatey is a package manager for Windows that makes installing tools easy, similar to apt
+                        for Linux.</span>
+                </div>
+                <p>Copy and paste this <strong>entire command</strong> into PowerShell, then press Enter:</p>
+                <div class="command-box">Set-ExecutionPolicy Bypass -Scope Process -Force;
+                    [System.Net.ServicePointManager]::SecurityProtocol =
+                    [System.Net.ServicePointManager]::SecurityProtocol -bor 3072; iex ((New-Object
+                    System.Net.WebClient).DownloadString('https://community.chocolatey.org/install.ps1'))</div>
+                <div class="expected">
+                    <div class="expected-header">✓ Expected Output</div>
+                    <div class="expected-content">Chocolatey (choco.exe) is now ready.</div>
+                </div>
+            </div>
+
+            <div class="step">
+                <div class="step-header">
+                    <span class="step-badge">Step 1.3</span>
+                    <span class="step-title">Install Terraform</span>
+                </div>
+                <p>In PowerShell, type this command:</p>
+                <div class="command-box">choco install terraform -y</div>
+                <div class="expected">
+                    <div class="expected-header">✓ Expected Output (after ~1 minute)</div>
+                    <div class="expected-content">The install of terraform was successful.</div>
+                </div>
+            </div>
+
+            <div class="step">
+                <div class="step-header">
+                    <span class="step-badge">Step 1.4</span>
+                    <span class="step-title">Verify Installation</span>
+                </div>
+                <div class="alert alert-warning">
+                    <span class="alert-icon">⚠️</span>
+                    <span><strong>Important:</strong> Close PowerShell completely and open a <strong>NEW</strong>
+                        regular PowerShell window (not admin).</span>
+                </div>
+                <p>In the new PowerShell window, type:</p>
+                <div class="command-box">terraform --version</div>
+                <div class="expected">
+                    <div class="expected-header">✓ Expected Output</div>
+                    <div class="expected-content">Terraform v1.7.x on windows_amd64</div>
+                </div>
+            </div>
+
+            <div class="completion">
+                <span class="completion-icon">✅</span>
+                <span class="completion-text">Terraform is now installed!</span>
+            </div>
+        </section>
+
+        <!-- Part 2 -->
+        <section class="section" id="part2">
+            <div class="section-header">
+                <div class="section-number">2</div>
+                <h2 class="section-title">Verify AWS Setup</h2>
+            </div>
+
+            <div class="step">
+                <div class="step-header">
+                    <span class="step-badge">Step 2.1</span>
+                    <span class="step-title">Check AWS CLI and Credentials</span>
+                </div>
+                <p>Run these commands to verify AWS is properly configured:</p>
+                <div class="command-box">aws --version</div>
+                <div class="expected">
+                    <div class="expected-header">✓ Expected Output</div>
+                    <div class="expected-content">aws-cli/2.x.x Python/3.x.x Windows/10 ...</div>
+                </div>
+                <div class="command-box">aws sts get-caller-identity</div>
+                <div class="expected">
+                    <div class="expected-header">✓ Expected Output</div>
+                    <div class="expected-content">{<br>&nbsp;&nbsp;"UserId": "AIDAEXAMPLEID",<br>&nbsp;&nbsp;"Account":
+                        "123456789012",<br>&nbsp;&nbsp;"Arn": "arn:aws:iam::123456789012:user/your-username"<br>}</div>
+                </div>
+                <div class="alert alert-info">
+                    <span class="alert-icon">💡</span>
+                    <span>If you see an error, run <code>aws configure</code> and enter your AWS Access Key ID, Secret
+                        Access Key, region (us-east-1), and output format (json).</span>
+                </div>
+            </div>
+
+            <div class="completion">
+                <span class="completion-icon">✅</span>
+                <span class="completion-text">AWS CLI is ready!</span>
+            </div>
+        </section>
+
+        <!-- Part 3 -->
+        <section class="section" id="part3">
+            <div class="section-header">
+                <div class="section-number">3</div>
+                <h2 class="section-title">Deploy Infrastructure with Terraform</h2>
+            </div>
+
+            <div class="step">
+                <div class="step-header">
+                    <span class="step-badge">Step 3.1</span>
+                    <span class="step-title">Navigate to Project Folder</span>
+                </div>
+                <div class="command-box">cd
+                    C:\Users\omar4\.gemini\antigravity\scratch\aws-task-queue-terraform\terraform</div>
+            </div>
+
+            <div class="step">
+                <div class="step-header">
+                    <span class="step-badge">Step 3.2</span>
+                    <span class="step-title">Initialize Terraform</span>
+                </div>
+                <div class="command-box">terraform init</div>
+                <div class="expected">
+                    <div class="expected-header">✓ Expected Output</div>
+                    <div class="expected-content">Terraform has been successfully initialized!</div>
+                </div>
+            </div>
+
+            <div class="step">
+                <div class="step-header">
+                    <span class="step-badge">Step 3.3</span>
+                    <span class="step-title">Preview What Will Be Created</span>
+                </div>
+                <div class="command-box">terraform plan</div>
+                <div class="expected">
+                    <div class="expected-header">✓ What You'll See</div>
+                    <div class="expected-content">Plan: ~30 to add, 0 to change, 0 to destroy.</div>
+                </div>
+            </div>
+
+            <div class="step">
+                <div class="step-header">
+                    <span class="step-badge">Step 3.4</span>
+                    <span class="step-title">Deploy Everything to AWS</span>
+                </div>
+                <div class="command-box">terraform apply</div>
+                <table class="instructions">
+                    <tr>
+                        <th>When You See</th>
+                        <th>Type</th>
+                    </tr>
+                    <tr>
+                        <td>Do you want to perform these actions?</td>
+                        <td><strong>yes</strong> (then press Enter)</td>
+                    </tr>
+                </table>
+                <div class="alert alert-info">
+                    <span class="alert-icon">⏳</span>
+                    <span>This takes <strong>2-5 minutes</strong>. You'll see resources being created one by one.</span>
+                </div>
+                <div class="expected">
+                    <div class="expected-header">✓ Final Output</div>
+                    <div class="expected-content">Apply complete! Resources: 30 added, 0 changed, 0 destroyed.</div>
+                </div>
+            </div>
+
+            <div class="step">
+                <div class="step-header">
+                    <span class="step-badge">Step 3.5</span>
+                    <span class="step-title">Save Your Important URLs</span>
+                </div>
+                <div class="command-box">terraform output</div>
+                <div class="alert alert-warning">
+                    <span class="alert-icon">📝</span>
+                    <span><strong>Write down these 3 values</strong> - you'll need them next!</span>
+                </div>
+                <table class="instructions">
+                    <tr>
+                        <th>Output Name</th>
+                        <th>What It Is</th>
+                    </tr>
+                    <tr>
+                        <td><strong>api_endpoint</strong></td>
+                        <td>Your API URL (https://xxxxx.execute-api.us-east-1.amazonaws.com)</td>
+                    </tr>
+                    <tr>
+                        <td><strong>s3_bucket_name</strong></td>
+                        <td>Your S3 bucket (task-queue-dev-frontend-xxxxx)</td>
+                    </tr>
+                    <tr>
+                        <td><strong>website_url</strong></td>
+                        <td>Your website URL</td>
+                    </tr>
+                </table>
+            </div>
+
+            <div class="completion">
+                <span class="completion-icon">✅</span>
+                <span class="completion-text">Infrastructure deployed to AWS!</span>
+            </div>
+        </section>
+
+        <!-- Part 4 -->
+        <section class="section" id="part4">
+            <div class="section-header">
+                <div class="section-number">4</div>
+                <h2 class="section-title">Configure & Upload Frontend</h2>
+            </div>
+
+            <div class="step">
+                <div class="step-header">
+                    <span class="step-badge">Step 4.1</span>
+                    <span class="step-title">Update Frontend Configuration</span>
+                </div>
+                <table class="instructions">
+                    <tr>
+                        <th>#</th>
+                        <th>Action</th>
+                    </tr>
+                    <tr>
+                        <td class="num">1</td>
+                        <td>Open the file:
+                            <code>C:\Users\omar4\.gemini\antigravity\scratch\aws-task-queue-terraform\frontend\app.js</code>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td class="num">2</td>
+                        <td>Find line 14: <code>const API_ENDPOINT = 'YOUR_API_ENDPOINT_HERE';</code></td>
+                    </tr>
+                    <tr>
+                        <td class="num">3</td>
+                        <td>Replace <code>YOUR_API_ENDPOINT_HERE</code> with your actual <strong>api_endpoint</strong>
+                            from Step 3.5</td>
+                    </tr>
+                    <tr>
+                        <td class="num">4</td>
+                        <td>Save the file (<strong>Ctrl + S</strong>)</td>
+                    </tr>
+                </table>
+                <div class="alert alert-danger">
+                    <span class="alert-icon">⚠️</span>
+                    <span><strong>No trailing slash!</strong> The URL should end with <code>.amazonaws.com</code> not
+                        <code>.amazonaws.com/</code></span>
+                </div>
+            </div>
+
+            <div class="step">
+                <div class="step-header">
+                    <span class="step-badge">Step 4.2</span>
+                    <span class="step-title">Upload Frontend Files to S3</span>
+                </div>
+                <p>First, go back to the project root folder:</p>
+                <div class="command-box">cd ..</div>
+                <p>Then upload the frontend (replace YOUR_BUCKET_NAME with your actual bucket name from Step 3.5):</p>
+                <div class="command-box">aws s3 sync frontend s3://YOUR_BUCKET_NAME</div>
+                <div class="expected">
+                    <div class="expected-header">✓ Expected Output</div>
+                    <div class="expected-content">upload: frontend\app.js to s3://...<br>upload: frontend\index.html to
+                        s3://...<br>upload: frontend\style.css to s3://...</div>
+                </div>
+            </div>
+
+            <div class="step">
+                <div class="step-header">
+                    <span class="step-badge">Step 4.3</span>
+                    <span class="step-title">Open Your Website!</span>
+                </div>
+                <table class="instructions">
+                    <tr>
+                        <th>#</th>
+                        <th>Action</th>
+                    </tr>
+                    <tr>
+                        <td class="num">1</td>
+                        <td>Open your web browser (Chrome, Firefox, Edge)</td>
+                    </tr>
+                    <tr>
+                        <td class="num">2</td>
+                        <td>Paste your <strong>website_url</strong> from Step 3.5 in the address bar</td>
+                    </tr>
+                    <tr>
+                        <td class="num">3</td>
+                        <td>Press Enter</td>
+                    </tr>
+                </table>
+                <ul class="checklist">
+                    <li><span class="checklist-icon">✓</span> Beautiful dark-themed dashboard</li>
+                    <li><span class="checklist-icon">✓</span> Stats cards at the top</li>
+                    <li><span class="checklist-icon">✓</span> Create Task form on the left</li>
+                    <li><span class="checklist-icon">✓</span> Task list on the right</li>
+                </ul>
+            </div>
+
+            <div class="completion">
+                <span class="completion-icon">🎉</span>
+                <span class="completion-text">Your website is LIVE!</span>
+            </div>
+        </section>
+
+        <!-- Part 5 -->
+        <section class="section" id="part5">
+            <div class="section-header">
+                <div class="section-number">5</div>
+                <h2 class="section-title">Test Your System</h2>
+            </div>
+
+            <div class="step">
+                <div class="step-header">
+                    <span class="step-badge">Test 1</span>
+                    <span class="step-title">Create Your First Task</span>
+                </div>
+                <table class="instructions">
+                    <tr>
+                        <th>#</th>
+                        <th>Action</th>
+                    </tr>
+                    <tr>
+                        <td class="num">1</td>
+                        <td>In <strong>Task Title</strong>, type: <code>My First Task</code></td>
+                    </tr>
+                    <tr>
+                        <td class="num">2</td>
+                        <td>In <strong>Description</strong>, type: <code>Testing the system</code></td>
+                    </tr>
+                    <tr>
+                        <td class="num">3</td>
+                        <td>Select <strong>Priority</strong>: High</td>
+                    </tr>
+                    <tr>
+                        <td class="num">4</td>
+                        <td>Click <strong>Create Task</strong></td>
+                    </tr>
+                </table>
+                <ul class="checklist">
+                    <li><span class="checklist-icon">✓</span> Success message appears</li>
+                    <li><span class="checklist-icon">✓</span> Task shows in list with status "queued"</li>
+                </ul>
+            </div>
+
+            <div class="step">
+                <div class="step-header">
+                    <span class="step-badge">Test 2</span>
+                    <span class="step-title">Watch Task Get Processed</span>
+                </div>
+                <table class="instructions">
+                    <tr>
+                        <th>#</th>
+                        <th>Action</th>
+                    </tr>
+                    <tr>
+                        <td class="num">1</td>
+                        <td>Wait 10-30 seconds</td>
+                    </tr>
+                    <tr>
+                        <td class="num">2</td>
+                        <td>Click the <strong>Refresh</strong> button</td>
+                    </tr>
+                    <tr>
+                        <td class="num">3</td>
+                        <td>Watch the status change: queued → processing → completed</td>
+                    </tr>
+                </table>
+            </div>
+
+            <div class="completion">
+                <span class="completion-icon">✅</span>
+                <span class="completion-text">System is working perfectly!</span>
+            </div>
+        </section>
+
+        <!-- Part 6 -->
+        <section class="section" id="part6">
+            <div class="section-header">
+                <div class="section-number">6</div>
+                <h2 class="section-title">Cleanup (When You're Done)</h2>
+            </div>
+
+            <div class="alert alert-danger">
+                <span class="alert-icon">⚠️</span>
+                <span><strong>Only do this when completely finished!</strong> This permanently deletes all resources
+                    from AWS.</span>
+            </div>
+
+            <div class="step">
+                <div class="step-header">
+                    <span class="step-badge">Step 6.1</span>
+                    <span class="step-title">Empty the S3 Bucket</span>
+                </div>
+                <div class="command-box">aws s3 rm s3://YOUR_BUCKET_NAME --recursive</div>
+            </div>
+
+            <div class="step">
+                <div class="step-header">
+                    <span class="step-badge">Step 6.2</span>
+                    <span class="step-title">Destroy All Infrastructure</span>
+                </div>
+                <div class="command-box">cd
+                    C:\Users\omar4\.gemini\antigravity\scratch\aws-task-queue-terraform\terraform</div>
+                <div class="command-box no-label">terraform destroy</div>
+                <p>When prompted, type <strong>yes</strong> and press Enter.</p>
+            </div>
+
+            <div class="completion">
+                <span class="completion-icon">🧹</span>
+                <span class="completion-text">Everything cleaned up - no charges!</span>
+            </div>
+        </section>
+
+        <!-- Quick Reference -->
+        <section class="reference">
+            <h3>🎯 Quick Reference Commands</h3>
+            <div class="reference-grid">
+                <div class="reference-item">
+                    <span class="reference-label">Initialize</span>
+                    <span class="reference-cmd">terraform init</span>
+                </div>
+                <div class="reference-item">
+                    <span class="reference-label">Preview</span>
+                    <span class="reference-cmd">terraform plan</span>
+                </div>
+                <div class="reference-item">
+                    <span class="reference-label">Deploy</span>
+                    <span class="reference-cmd">terraform apply</span>
+                </div>
+                <div class="reference-item">
+                    <span class="reference-label">Show URLs</span>
+                    <span class="reference-cmd">terraform output</span>
+                </div>
+                <div class="reference-item">
+                    <span class="reference-label">Upload Frontend</span>
+                    <span class="reference-cmd">aws s3 sync frontend s3://BUCKET</span>
+                </div>
+                <div class="reference-item">
+                    <span class="reference-label">Destroy</span>
+                    <span class="reference-cmd">terraform destroy</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- Footer -->
+        <footer class="footer">
+            <div class="footer-title">🎉 Congratulations!</div>
+            <p>You've successfully completed your first Terraform project!</p>
+            <p style="margin-top: 20px;">
+                <strong>Skills Learned:</strong> Terraform IaC • SQS Message Queues • EventBridge Scheduling •
+                Lambda Functions • DynamoDB • S3 Hosting • CloudWatch Monitoring
+            </p>
+            <p style="margin-top: 20px; color: var(--primary);">
+                <strong>You're on your way to becoming a Senior Cloud Solutions Architect!</strong>
+            </p>
+        </footer>
+    </div>
+</body>
+
+</html>
